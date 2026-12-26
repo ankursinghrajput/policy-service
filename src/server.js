@@ -16,7 +16,7 @@ async function shutdown(reason) {
 
   setTimeout(() => process.exit(1), config.shutdownTimeoutMs).unref();
 
-  scheduler.stop();
+  await scheduler.stop();
   await new Promise((resolve) => {
     server.close(resolve);
     server.closeIdleConnections();

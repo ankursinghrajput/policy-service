@@ -3,6 +3,7 @@ const { ScheduledMessage, Message } = require('../models');
 
 let timer = null;
 let busy = false;
+let inFlight = Promise.resolve();
 
 async function deliver(job) {
   try {
@@ -42,12 +43,17 @@ async function deliverDue() {
 async function start() {
   // anything still "processing" was cut off by a restart
   await ScheduledMessage.updateMany({ status: 'processing' }, { $set: { status: 'pending' } });
-  timer = setInterval(deliverDue, config.scheduler.pollMs);
-  deliverDue();
+  const tick = () => {
+    inFlight = deliverDue();
+  };
+  timer = setInterval(tick, config.scheduler.pollMs);
+  tick();
 }
 
+// resolves once the poll that is currently running (if any) has finished
 function stop() {
   clearInterval(timer);
+  return inFlight;
 }
 
 module.exports = { start, stop };
