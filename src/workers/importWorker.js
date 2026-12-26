@@ -1,6 +1,7 @@
 const { parentPort, workerData } = require('node:worker_threads');
 const mongoose = require('mongoose');
 const config = require('../config');
+const httpError = require('../lib/httpError');
 const { Agent, User, Account, Lob, Carrier, Policy } = require('../models');
 const { readRows } = require('../lib/sheetReader');
 const { mapRow } = require('../lib/rowMapper');
@@ -133,6 +134,7 @@ async function run() {
       }
     }
     if (batch.length) await importBatch(batch);
+    if (!summary.rows) throw httpError(400, 'The file has no data rows');
   } finally {
     await mongoose.disconnect();
   }
